@@ -16,6 +16,7 @@ This file is part of Keepass2Android, Copyright 2013 Philipp Crocoll.
   */
 
 using System;
+using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using System.IO;
 using Android;
@@ -127,8 +128,25 @@ namespace keepass2android
       sendIntent.SetAction(Intent.ActionSend);
       string logText = File.ReadAllText(LogFilename);
 
-      sendIntent.PutExtra(Intent.ExtraText, logText);
-      sendIntent.PutExtra(Intent.ExtraEmail, "crocoapps@gmail.com");
+      // Sanitize common sensitive patterns before sharing logs.
+      try
+      {
+        // Redact explicit key:value lines like "Password: secret"
+        string sanitized = Regex.Replace(logText,
+            "(?im)(password|pwd|passphrase|secret|otp|token|auth|bearer|privatekey|private key)\\s*[:=]\\s*.*(?=$|\\r?\\n)",
+            "$1: [REDACTED]");
+
+        // Redact long alphanumeric tokens (likely secrets/hashes) of length 20+
+        sanitized = Regex.Replace(sanitized, "\\b[A-Za-z0-9]{20,}\\b", "[REDACTED_LONG]");
+
+        sendIntent.PutExtra(Intent.ExtraText, sanitized);
+      }
+      catch (Exception)
+      {
+        // If sanitization fails for any reason, fall back to an empty placeholder to avoid accidental leakage.
+        sendIntent.PutExtra(Intent.ExtraText, "[LOG CONTENTS REDACTED]");
+      }
+      sendIntent.PutExtra(Intent.ExtraEmail, "");
       sendIntent.PutExtra(Intent.ExtraSubject, "Keepass2Android log");
       sendIntent.SetType("text/plain");
       try

@@ -130,12 +130,13 @@ namespace keepass2android
       {
         string accessToken = KeyGenerator.GetUniqueKey(32);
 
+        // Do not broadcast the access token directly. Send only the request token and let the
+        // plugin initiate a secure handshake if it needs the token. Store the token locally.
         Intent i = new Intent(Strings.ActionReceiveAccess);
         i.SetPackage(pluginPackage);
 
         i.PutExtra(Strings.ExtraSender, _ctx.PackageName);
         i.PutExtra(Strings.ExtraRequestToken, GetPreferencesForPlugin(pluginPackage).GetString(_requesttoken, null));
-        i.PutExtra(Strings.ExtraAccessToken, accessToken);
         _ctx.SendBroadcast(i);
 
         StorePlugin(pluginPackage, accessToken, GetPluginScopes(pluginPackage));

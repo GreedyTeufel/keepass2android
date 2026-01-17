@@ -30,7 +30,8 @@ namespace keepass2android
   /// <summary>
   /// Class which manages plugins inside the app
   /// </summary>
-  [BroadcastReceiver(Exported = true)]
+  // Disable exported broadcast receiver to prevent external apps from sending plugin requests.
+  [BroadcastReceiver(Exported = false)]
   [IntentFilter(new[] { Strings.ActionRequestAccess })]
   public class PluginHost : BroadcastReceiver
   {
@@ -109,10 +110,11 @@ namespace keepass2android
             && (AccessManager.IsSubset(requestedScopes,
                                    pluginDb.GetPluginScopes(senderPackage))))
         {
-          //permission already there.
+          // Permission already there. Do NOT include the access token in the broadcast.
+          // Plugin should verify the request token and, if needed, perform a secure handshake
+          // to obtain the access token via an explicit request instead of receiving it here.
           var i = new Intent(Strings.ActionReceiveAccess);
           i.PutExtra(Strings.ExtraSender, context.PackageName);
-          i.PutExtra(Strings.ExtraAccessToken, currentAccessToken);
           //TODO: Plugin should verify requestToken to make sure it doesn't receive accessTokens from malicious apps
           i.PutExtra(Strings.ExtraRequestToken, requestToken);
           i.SetPackage(senderPackage);
@@ -172,19 +174,22 @@ namespace keepass2android
       string entryData = StrUtil.Utf8.GetString(memStream.ToArray());
       intent.PutExtra(Strings.ExtraEntryData, entryData);
       */
-      //add the output string array (placeholders replaced taking into account the db context)
-      Dictionary<string, string> outputFields = entry.OutputStrings.ToDictionary(pair => StrUtil.SafeXmlString(pair.Key), pair => pair.Value.ReadString());
+        // Only include non-protected output fields. Protected fields are not shared.
+        Dictionary<string, string> outputFields = entry.OutputStrings
+          .Where(pair => !pair.Value.IsProtected)
+          .ToDictionary(pair => StrUtil.SafeXmlString(pair.Key), pair => pair.Value.ReadString());
 
-      JSONObject jsonOutput = new JSONObject(outputFields);
-      var jsonOutputStr = jsonOutput.ToString();
-      intent.PutExtra(Strings.ExtraEntryOutputData, jsonOutputStr);
+        JSONObject jsonOutput = new JSONObject(outputFields);
+        var jsonOutputStr = jsonOutput.ToString();
+        intent.PutExtra(Strings.ExtraEntryOutputData, jsonOutputStr);
 
-      JSONArray jsonProtectedFields = new JSONArray(
+        // Provide a list of protected field keys so receivers know which fields exist but not their values.
+        JSONArray jsonProtectedFields = new JSONArray(
           (System.Collections.ICollection)entry.OutputStrings
-              .Where(pair => pair.Value.IsProtected)
-              .Select(pair => pair.Key)
-              .ToArray());
-      intent.PutExtra(Strings.ExtraProtectedFieldsList, jsonProtectedFields.ToString());
+            .Where(pair => pair.Value.IsProtected)
+            .Select(pair => pair.Key)
+            .ToArray());
+        intent.PutExtra(Strings.ExtraProtectedFieldsList, jsonProtectedFields.ToString());
 
       intent.PutExtra(Strings.ExtraEntryId, entry.Uuid.ToHexString());
 
