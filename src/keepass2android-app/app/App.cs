@@ -980,33 +980,12 @@ namespace keepass2android
       {
         if (_fileStorages == null)
         {
-          _fileStorages = new List<IFileStorage>
-                        {
-
-                            new AndroidContentStorage(LocaleManager.LocalizedAppContext),
-#if !EXCLUDE_JAVAFILESTORAGE
-#if !NoNet
-							DropboxFileStorage.IsConfigured ? new DropboxFileStorage(LocaleManager.LocalizedAppContext, this) : null,
-                            DropboxAppFolderFileStorage.IsConfigured ? new DropboxAppFolderFileStorage(LocaleManager.LocalizedAppContext, this): null,
-                            GoogleApiAvailability.Instance.IsGooglePlayServicesAvailable(LocaleManager.LocalizedAppContext)==ConnectionResult.Success ? new GoogleDriveFileStorage(LocaleManager.LocalizedAppContext, this) : null,
-                            GoogleApiAvailability.Instance.IsGooglePlayServicesAvailable(LocaleManager.LocalizedAppContext)==ConnectionResult.Success ? new GoogleDriveAppDataFileStorage(LocaleManager.LocalizedAppContext, this) : null,
-                            new OneDriveFileStorage(this),
-                            new OneDrive2FullFileStorage(),
-                            new OneDrive2MyFilesFileStorage(),
-                            new OneDrive2AppFolderFileStorage(),
-                            new SftpFileStorage(LocaleManager.LocalizedAppContext, this, IsFtpDebugEnabled()),
-                            new NetFtpFileStorage(LocaleManager.LocalizedAppContext, this, IsFtpDebugEnabled),
-                            new WebDavFileStorage(this, WebDavChunkedUploadSize, App.Context),
-                            new SmbFileStorage(),
-                            new PCloudFileStorage(LocaleManager.LocalizedAppContext, this),
-                            new PCloudFileStorageAll(LocaleManager.LocalizedAppContext, this),
-                            new MegaFileStorage(App.Context),
-							//new LegacyWebDavStorage(this),
-                            //new LegacyFtpStorage(this),
-#endif
-#endif
-							new LocalFileStorage(this)
-                        }.Where(fs => fs != null).ToList();
+            // Network and cloud-backed file storages removed for offline-only build.
+            _fileStorages = new List<IFileStorage>
+                  {
+                    new AndroidContentStorage(LocaleManager.LocalizedAppContext),
+                    new LocalFileStorage(this)
+                  }.Where(fs => fs != null).ToList();
         }
         return _fileStorages;
       }

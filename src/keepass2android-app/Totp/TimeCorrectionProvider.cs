@@ -126,19 +126,9 @@ namespace KeeTrayTOTP.Libraries
     /// </summary>
     private void Task_Thread()
     {
-      try
-      {
-        var WebClient = new System.Net.WebClient(); //WebClient to connect to server.
-        WebClient.DownloadData(_Url); //Downloads the server's page using HTTP or HTTPS.
-        var DateHeader = WebClient.ResponseHeaders.Get("Date"); //Gets the date from the HTTP header of the downloaded page.
-        _TimeCorrection = DateTime.UtcNow - DateTime.Parse(DateHeader, System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat).ToUniversalTime(); //Compares the downloaded date to the systems date giving us a timespan.
-        _LastUpdateSucceded = true; //Informs that the date check has succeeded.
-      }
-      catch (Exception)
-      {
-        _LastUpdateSucceded = false; //Informs that the date check has failed.
-      }
-      _LastUpdateDateTime = DateTime.Now; //Informs when the last update has been attempted (succeeded or not).
+      // Network disabled: do not attempt to contact the time server.
+      _LastUpdateSucceded = false;
+      _LastUpdateDateTime = DateTime.Now;
     }
 
     /// <summary>

@@ -203,6 +203,8 @@ namespace KeePassLib.Serialization
     private static IOWebClient CreateWebClient(IOConnectionInfo ioc, bool digestAuth)
     {
       PrepareWebAccess();
+      // Network disabled: prevent any creation of WebClient to avoid online activity.
+      throw new NotSupportedException("Network operations disabled in this build.");
 
       IOWebClient wc = new IOWebClient();
       ConfigureWebClient(wc);
